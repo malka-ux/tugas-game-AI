@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>Game Lari Kotak</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background: #222;
+      overflow: hidden;
+      font-family: sans-serif;
+    }
+    #game {
+      width: 600px;
+      height: 200px;
+      background: #fff;
+      margin: 40px auto;
+      position: relative;
+      border: 3px solid #000;
+      overflow: hidden;
+    }
+    #box {
+      width: 30px;
+      height: 30px;
+      background: red;
+      position: absolute;
+      bottom: 0;
+      left: 50px;
+    }
+    .obstacle {
+      position: absolute;
+      bottom: 0;
+      width: 30px;
+      height: 30px;
+      background: red;
+    }
+    .obstacle-top {
+      width: 100px;
+      height: 140px;
+      background: green;
+      top: 0;
+      bottom: auto;
+    }
+    #score {
+      text-align: center;
+      color: white;
+      font-size: 20px;
+    }
+    #gameover {
+      position: absolute;
+      width: 100%;
+      top: 40%;
+      text-align: center;
+      font-size: 28px;
+      color: red;
+      display: none;
+    }
+    #restartBtn {
+      position: absolute;
+      top: 60%;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 20px;
+      font-size: 16px;
+      background: #00c853;
+      border: none;
+      border-radius: 6px;
+      color: white;
+      display: none;
+      cursor: pointer;
+    }
+    #restartBtn:hover {
+      background: #00b140;
+    }
+    #startText {
+      position: absolute;
+      width: 100%;
+      top: 40%;
+      text-align: center;
+      font-size: 24px;
+      color: black;
+      background: rgba(255, 255, 255, 0.7);
+    }
+  </style>
+</head>
+<body>
+  <div id="score">Skor: 0</div>
+  <div id="game">
+    <div id="box"></div>
+    <div id="startText">Tekan Spasi untuk Mulai</div>
+    <div id="gameover">Game Over</div>
+    <button id="restartBtn">Main Lagi</button>
+  </div>
+
+  <script>
+    const box = document.getElementById("box");
+    const game = document.getElementById("game");
+    const gameover = document.getElementById("gameover");
+    const scoreDisplay = document.getElementById("score");
+    const restartBtn = document.getElementById("restartBtn");
+    const startText = document.getElementById("startText");
+
+    let isJumping = false;
+    let gameOver = false;
+    let gameStarted = false;
+    let score = 0;
+
+    function jump() {
+      if (!gameStarted) {
+        gameStarted = true;
+        startText.style.display = "none";
+        startObstacleSpawner();
+      }
+
+      if (isJumping || gameOver) return;
+      isJumping = true;
+      let position = 0;
+
+      const upInterval = setInterval(() => {
+        if (position >= 100) {
+          clearInterval(upInterval);
+          const downInterval = setInterval(() => {
+            if (position <= 0) {
+              clearInterval(downInterval);
+              isJumping = false;
+            } else {
+              position -= 8;
+              box.style.bottom = position + "px";
+            }
+          }, 20);
+        } else {
+          position += 8;
+          box.style.bottom = position + "px";
+        }
+      }, 20);
+    }
+
+    function createObstacle() {
+      const obstacle = document.createElement("div");
+      const isTop = Math.random() < 0.4;
+
+      obstacle.classList.add("obstacle");
+      if (isTop) {
+        obstacle.classList.add("obstacle-top");
+      }
+
+      let obstacleLeft = 600;
+      obstacle.style.left = obstacleLeft + "px";
+      game.appendChild(obstacle);
+
+      const moveInterval = setInterval(() => {
+        if (gameOver) {
+          clearInterval(moveInterval);
+          return;
+        }
+
+        obstacleLeft -= 5;
+        obstacle.style.left = obstacleLeft + "px";
+
+        const boxBottom = parseInt(getComputedStyle(box).bottom);
+
+        if (
+          obstacleLeft <= 80 &&
+          obstacleLeft >= 20
+        ) {
+          if (isTop && boxBottom > 10) {
+            endGame();
+          } else if (!isTop && boxBottom < 30) {
+            endGame();
+          }
+        }
+
+        if (obstacleLeft < -100) {
+          clearInterval(moveInterval);
+          game.removeChild(obstacle);
+          score++;
+          scoreDisplay.textContent = "Skor: " + score;
+        }
+      }, 20);
+    }
+
+    function endGame() {
+      gameOver = true;
+      gameover.style.display = "block";
+      restartBtn.style.display = "inline-block";
+    }
+
+    function startObstacleSpawner() {
+      function spawn() {
+        if (!gameOver) {
+          createObstacle();
+          const nextSpawn = Math.random() * 700 + 900; // 900–1600 ms
+          setTimeout(spawn, nextSpawn);
+        }
+      }
+      spawn();
+    }
+
+    // Kontrol
+    document.addEventListener("keydown", (e) => {
+      if (e.code === "Space") {
+        jump();
+      }
+    });
+
+    // Main lagi
+    restartBtn.addEventListener("click", () => {
+      location.reload();
+    });
+  </script>
+</body>
+</html>
